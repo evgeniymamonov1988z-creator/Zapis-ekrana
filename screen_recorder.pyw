@@ -1293,6 +1293,9 @@ class ScreenRecorderApp:
         self._build_ui()
         self._check_deps()
         self._update_ui()
+        if self.demo.expired:
+            # Демо закончилось — открываем страницу оплаты при каждом запуске
+            self.root.after(1500, self.open_buy_link)
 
         self.root.after(200, self._hide_from_capture)
         self._hover_check_id = None
