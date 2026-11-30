@@ -86,7 +86,7 @@ T = {
         'error_copy_btn': '\U0001f4cb Копировать',
         # Демо
         'demo_title': 'Запись экрана — ДЕМО',
-        'demo_left': 'Демо: осталось {n} дн.',
+        'demo_left': 'Демо: осталось {} дн.',
         'demo_expired': 'Демо закончилось',
         'demo_buy': 'Полная версия за 499 руб.',
         'demo_buy_link': 'https://evgeniymamonov.com/buy.php?product=AE&lang=ru&utm_source=app&utm_medium=demo_end&utm_campaign=buy',
@@ -133,7 +133,7 @@ T = {
         'error_copy_btn': '\U0001f4cb Copy',
         # Demo
         'demo_title': 'Screen Recorder — DEMO',
-        'demo_left': 'Demo: {n} days left',
+        'demo_left': 'Demo: {} days left',
         'demo_expired': 'Demo expired',
         'demo_buy': 'Full version for $9.99',
         'demo_buy_link': 'https://evgeniymamonov.com/buy.php?product=AE&lang=en&utm_source=app&utm_medium=demo_end&utm_campaign=buy',
@@ -616,7 +616,7 @@ class DemoBlock:
         if self.licensed:
             return ''
         if self.days_left > 0:
-            return t('demo_left', n=self.days_left)
+            return t('demo_left', self.days_left)
         return t('demo_expired')
 
     def buy_url(self):
