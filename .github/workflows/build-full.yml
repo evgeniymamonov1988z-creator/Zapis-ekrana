@@ -1,35 +1,31 @@
-name: Build full Ekrannik installer from current demo
+name: Build full Ekrannik (separate compiled edition)
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  package:
+  build:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download and install current demo without launching it
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          New-Item -ItemType Directory -Path dist -Force | Out-Null
-          Invoke-WebRequest 'https://evgeniymamonov.com/Ekrannik-Setup.exe' -OutFile 'dist/Ekrannik-Setup.exe'
-          $payload = Join-Path $env:RUNNER_TEMP 'ekrannik-demo-payload'
-          $p = Start-Process "$PWD\dist\Ekrannik-Setup.exe" -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/DIR=`"$payload`"") -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw ('Demo installer exit code: ' + $p.ExitCode) }
-          if (-not (Test-Path "$payload\Ekrannik.exe") -or (Test-Path "$payload\full.flag")) { throw 'Expected a demo payload' }
-          if (-not (Test-Path "$payload\mamonov_icon.ico")) { Copy-Item mamonov_icon.ico "$payload\mamonov_icon.ico" }
-          "PAYLOAD_DIR=$payload" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append
-      - name: Build and verify full installer
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --upgrade pip
+          pip install nuitka==2.4.8
+          pip install -r requirements.txt
+      - name: Compile, install and verify full edition without watermark
         shell: pwsh
         env:
           SIGN_PFX_BASE64: ${{ secrets.SIGN_PFX_BASE64 }}
           SIGN_PFX_PASSWORD: ${{ secrets.SIGN_PFX_PASSWORD }}
-        run: ./tools/build_full.ps1 -PayloadDir $env:PAYLOAD_DIR
+        run: ./tools/build_edition.ps1 -Edition full
       - uses: actions/upload-artifact@v4
         with:
-          name: Ekrannik-Full-Installer
+          name: Ekrannik-full
           path: |
             dist/Ekrannik-Full-Setup.exe
             dist/Ekrannik-Unlock.exe
+            dist/verification-full.json
           if-no-files-found: error

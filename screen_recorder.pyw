@@ -25,7 +25,7 @@ import traceback
 import tempfile
 import locale
 import datetime
-# DemoBlock встроен прямо в этот файл (см. ниже)
+# Demo watermark is burned into FFmpeg output, not placed over the desktop.
 
 # --- Определяем язык интерфейса ---
 def _detect_lang():
@@ -86,10 +86,9 @@ T = {
         'error_copy_btn': '\U0001f4cb Копировать',
         # Демо
         'demo_title': 'Запись экрана — ДЕМО',
-        'demo_left': 'Демо: осталось {} дн.',
-        'demo_expired': 'Демо закончилось',
+        'demo_watermark': 'ДЕМО: водяной знак в видео',
         'demo_buy': 'Полная версия за 499 руб.',
-        'demo_buy_link': 'https://evgeniymamonov.com/buy.php?product=AE&lang=ru&utm_source=app&utm_medium=demo_end&utm_campaign=buy',
+        'demo_buy_link': 'https://evgeniymamonov.com/buy.php?product=AE&lang=ru&utm_source=app&utm_medium=demo_watermark&utm_campaign=buy',
         'copy_label': '№ копии: {}',
         # Первый запуск — скачивание ffmpeg
         'dl_title': 'Подготовка к работе',
@@ -133,10 +132,9 @@ T = {
         'error_copy_btn': '\U0001f4cb Copy',
         # Demo
         'demo_title': 'Screen Recorder — DEMO',
-        'demo_left': 'Demo: {} days left',
-        'demo_expired': 'Demo expired',
+        'demo_watermark': 'DEMO: watermark in video',
         'demo_buy': 'Full version for $9.99',
-        'demo_buy_link': 'https://evgeniymamonov.com/buy.php?product=AE&lang=en&utm_source=app&utm_medium=demo_end&utm_campaign=buy',
+        'demo_buy_link': 'https://evgeniymamonov.com/buy.php?product=AE&lang=en&utm_source=app&utm_medium=demo_watermark&utm_campaign=buy',
         'copy_label': 'Copy #: {}',
         # First run — ffmpeg download
         'dl_title': 'Getting ready',
@@ -253,80 +251,10 @@ except ImportError as e:
     sys.exit(1)
 
 
-# ============================================================
-# ДЕМО (v5 — простой локальный таймер, без интернета и привязки)
-#
-# Две сборки из одного кода:
-#
-#   • ПОЛНАЯ версия — рядом с .exe НЕТ файла demo.flag.
-#     Работает всегда, без ограничений (раздаётся по секретной ссылке).
-#   • ДЕМО версия — рядом с .exe лежит файл demo.flag.
-#     Работает 3 дня с первого запуска, потом блокирует кнопки
-#     и показывает ссылку «Полная версия на сайте».
-#
-# Дата первого запуска хранится в двух местах (реестр Windows
-# + скрытый файл в %APPDATA%\\MAMONOV); берётся самая ранняя из двух,
-# чтобы перезапись одного из них не сбрасывала срок.
-# Сервера, лицензий и отпечатка компьютера больше нет.
-# ============================================================
-
-PRODUCT_CODE = "AE"            # буквенный код Screen Recorder
-_DEMO_DIR = os.path.join(os.environ.get('APPDATA', os.path.expanduser('~')), 'MAMONOV')
-
-
-LICENSE_FILE = 'license_AE.dat'
-_LICENSE_SALT = 'MAMONOV-AE-2026'
-
-
-def _license_marker():
-    """Ожидаемая метка в файле лицензии (та же формула в программе-ключе)."""
-    import hashlib
-    return hashlib.sha256((_LICENSE_SALT + PRODUCT_CODE).encode('utf-8')).hexdigest()[:32]
-
-
-def _has_license():
-    """Рядом с программой лежит файл лицензии с правильной меткой?
-    Активация ключом: после неё полная версия остаётся даже если
-    человек снова поставит демо-установщик поверх."""
-    try:
-        path = os.path.join(APP_DIR, LICENSE_FILE)
-        if not os.path.isfile(path):
-            return False
-        with open(path, 'r', encoding='utf-8', errors='ignore') as f:
-            data = f.read()
-        return _license_marker() in data
-    except Exception:
-        return False
-
-
-FULL_FLAG_FILE = 'full.flag'
-
-
-def _has_full_flag():
-    """Явная метка полной версии (её ставит установщик полной версии)."""
-    try:
-        return os.path.isfile(os.path.join(APP_DIR, FULL_FLAG_FILE))
-    except Exception:
-        return False
-
-
-def _is_demo_edition():
-    """Демо-сборка? Полная версия — если есть:
-      • файл лицензии с правильной меткой (это дал ключ активации), или
-      • метка полной версии full.flag.
-    Всё остальное — демо на 3 дня.
-    Метка демо (demo.flag) специально НЕ считается признаком полной версии:
-    скопировали папку, удалили файл — версия от этого полной не становится."""
-    try:
-        if _has_license() or _has_full_flag():
-            return False
-        # Файл лицензии есть, но метка не совпала (или повреждён) —
-        # считаем полной: человек уже заплатил, демо-режим ему не нужен.
-        if os.path.isfile(os.path.join(APP_DIR, LICENSE_FILE)):
-            return False
-        return True
-    except Exception:
-        return True
+# Edition is compiled into the EXE; no activation files or trial dates.
+from recorder_mode import DEMO_EDITION, capture_command
+PRODUCT_CODE = "AE"
+_STATS_DIR = os.path.join(os.environ.get('APPDATA', os.path.expanduser('~')), 'MAMONOV')
 
 
 # ============================================================
@@ -349,8 +277,8 @@ def _copy_id(code):
     %APPDATA%\\MAMONOV. Без привязки к железу, без личных данных.
     Нужен лишь чтобы отличать разные установки от повторных запусков."""
     try:
-        os.makedirs(_DEMO_DIR, exist_ok=True)
-        f = os.path.join(_DEMO_DIR, '.copy_id_' + str(code))
+        os.makedirs(_STATS_DIR, exist_ok=True)
+        f = os.path.join(_STATS_DIR, '.copy_id_' + str(code))
         if os.path.isfile(f):
             with open(f, 'r', encoding='utf-8') as fh:
                 cid = fh.read().strip()
@@ -373,7 +301,7 @@ def _is_owner():
     try:
         if os.path.isfile(os.path.join(APP_DIR, 'owner.flag')):
             return True
-        if os.path.isfile(os.path.join(_DEMO_DIR, 'owner.flag')):
+        if os.path.isfile(os.path.join(_STATS_DIR, 'owner.flag')):
             return True
     except Exception:
         pass
@@ -419,8 +347,8 @@ def _launch_log(msg):
     """Короткий лог запусков: %APPDATA%\\MAMONOV\\launch_AE.log —
     чтобы видеть, что происходит при старте (Shift, открытие страницы)."""
     try:
-        os.makedirs(_DEMO_DIR, exist_ok=True)
-        with open(os.path.join(_DEMO_DIR, 'launch_AE.log'), 'a',
+        os.makedirs(_STATS_DIR, exist_ok=True)
+        with open(os.path.join(_STATS_DIR, 'launch_AE.log'), 'a',
                   encoding='utf-8') as fh:
             fh.write(time.strftime('%Y-%m-%d %H:%M:%S ') + str(msg) + '\n')
     except Exception:
@@ -464,9 +392,9 @@ def _metrika_launch_page(code, force=False):
         if not cid:
             _launch_log('metrika: нет номера копии — пропуск')
             return
-        os.makedirs(_DEMO_DIR, exist_ok=True)
+        os.makedirs(_STATS_DIR, exist_ok=True)
         tok = hashlib.sha1((cid + url).encode('utf-8')).hexdigest()[:8]
-        mark = os.path.join(_DEMO_DIR, f'.mh_{code}_{tok}')
+        mark = os.path.join(_STATS_DIR, f'.mh_{code}_{tok}')
         if os.path.isfile(mark) and not manual:
             _launch_log('metrika: уже показывали — повторно не открываем')
             return
@@ -484,187 +412,6 @@ def _metrika_launch_page(code, force=False):
         _launch_log('metrika: браузер=%s url=%s' % (bool(opened), url))
     except Exception as e:
         _launch_log('metrika: общая ошибка %r' % (e,))
-
-
-class DemoBlock:
-    """Простое локальное демо без интернета и привязки к компьютеру.
-
-    Полная версия (нет demo.flag) — всегда «оплачено», без ограничений.
-    Демо-версия (есть demo.flag) — 3 дня, потом блок + ссылка на сайт.
-    """
-
-    def __init__(self, code=PRODUCT_CODE, copy=None, demo_days=3, t=None):
-        self.code = code
-        self.demo_days = demo_days
-        self._t = t
-        self._bar_frame = None
-        self._demo_file = os.path.join(_DEMO_DIR, f'.demo_date_{self.code}')
-        self._status_file = os.path.join(_bin_dir(), f'status_{self.code}.txt')
-
-        if not _is_demo_edition():
-            # Полная версия — никаких ограничений.
-            self.status, self.days_left = 'licensed', 0
-        else:
-            self.status, self.days_left = self._check_demo()
-        self.expired = (self.status == 'expired')
-        self.licensed = (self.status == 'licensed')
-        self._write_status()
-        # Один тихий сигнал о запуске: статус и остаток дней.
-        # Считаем ЛЮБОЙ запуск демо-сборки — и пока демо идёт, и если
-        # срок уже истёк (человек мог скачать и открыть позже трёх дней).
-        # Полную версию и компьютер владельца не считаем. Повторы
-        # не чаще раза в 6 часов отсекает сервер.
-        if _is_demo_edition():
-            _demo_ping(self.code,
-                       'demo' if self.status == 'ok' else self.status,
-                       self.days_left if self.status == 'ok' else 0)
-
-    # ---- хранение даты первого запуска (реестр + файл) ----
-    def _read_reg_date(self):
-        if os.name != 'nt':
-            return None
-        try:
-            import winreg
-            with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
-                                r'Software\MAMONOV') as key:
-                val, _ = winreg.QueryValueEx(key, f'first_{self.code}')
-                return float(val)
-        except Exception:
-            return None
-
-    def _write_reg_date(self, ts):
-        if os.name != 'nt':
-            return
-        try:
-            import winreg
-            key = winreg.CreateKey(winreg.HKEY_CURRENT_USER, r'Software\MAMONOV')
-            try:
-                winreg.SetValueEx(key, f'first_{self.code}', 0,
-                                  winreg.REG_SZ, str(ts))
-            finally:
-                winreg.CloseKey(key)
-        except Exception:
-            pass
-
-    def _read_file_date(self):
-        try:
-            with open(self._demo_file, 'r', encoding='utf-8') as f:
-                return float(f.read().strip())
-        except Exception:
-            return None
-
-    def _write_file_date(self, ts):
-        try:
-            os.makedirs(_DEMO_DIR, exist_ok=True)
-            with open(self._demo_file, 'w', encoding='utf-8') as f:
-                f.write(str(ts))
-            if os.name == 'nt':
-                try:
-                    import ctypes
-                    ctypes.windll.kernel32.SetFileAttributesW(self._demo_file, 2)
-                except Exception:
-                    pass
-        except Exception:
-            pass
-
-    def _first_run_ts(self):
-        """Самая ранняя сохранённая дата первого запуска; если нигде
-        нет — сохраняем текущую в оба места. Всегда синхронизируем
-        оба хранилища самой ранней датой."""
-        import time as _time
-        now = _time.time()
-        dates = [d for d in (self._read_reg_date(), self._read_file_date()) if d]
-        first = min(dates) if dates else now
-        self._write_reg_date(first)
-        self._write_file_date(first)
-        return first
-
-    def _check_demo(self):
-        import time as _time
-        import math
-        first = self._first_run_ts()
-        remaining = self.demo_days - (_time.time() - first) / 86400.0
-        if remaining <= 0:
-            return ('expired', 0)
-        return ('ok', max(1, int(math.ceil(remaining))))
-
-    def _write_status(self):
-        """Сохранить понятный файл со статусом (подсказка для человека)."""
-        try:
-            import json
-            os.makedirs(os.path.dirname(self._status_file), exist_ok=True)
-            if self.status == 'licensed':
-                code, text = 'licensed', 'Полная версия'
-            elif self.status == 'expired':
-                code, text = 'expired', 'Демо закончилось'
-            else:
-                code, text = 'demo', f'Демо, осталось дней: {self.days_left}'
-            data = {
-                'product': self.code,
-                'status': code,
-                'status_text': text,
-                'days_left': self.days_left,
-                'updated': datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
-            }
-            with open(self._status_file, 'w', encoding='utf-8') as f:
-                json.dump(data, f, ensure_ascii=False, indent=2)
-        except Exception:
-            pass
-
-    def bar_text(self):
-        t = self._t or (lambda k, *a: k)
-        if self.licensed:
-            return ''
-        if self.days_left > 0:
-            return t('demo_left', self.days_left)
-        return t('demo_expired')
-
-    def buy_url(self):
-        t = self._t or (lambda k, *a: k)
-        return t('demo_buy_link')
-
-    def open_buy_link(self, event=None):
-        import webbrowser
-        try:
-            webbrowser.open(self.buy_url())
-        except Exception:
-            pass
-
-    def build_bar(self, parent, t=None):
-        if t:
-            self._t = t
-        if self.licensed:
-            return (None, None)
-
-        frm = tk.Frame(parent, bg="#2b2b2b")
-        frm.pack(fill="x", padx=10, pady=(5, 0))
-        self._bar_frame = frm
-
-        lbl_demo = tk.Label(frm, text=self.bar_text(),
-                            font=("Segoe UI", 9, "bold"),
-                            fg="#DAA520", bg="#2b2b2b")
-        lbl_demo.pack(side="left")
-
-        lbl_buy = None
-        if self.expired:
-            t_fn = self._t or (lambda k, *a: k)
-            lbl_buy = tk.Label(frm, text=t_fn('demo_buy'),
-                               font=("Segoe UI", 9, "bold"),
-                               fg="#0099ee", bg="#2b2b2b", cursor="hand2")
-            lbl_buy.pack(side="left", padx=(10, 0))
-            lbl_buy.bind("<Button-1>", self.open_buy_link)
-
-        return (lbl_demo, lbl_buy)
-
-    def lock_buttons(self, *buttons):
-        if self.expired:
-            for btn in buttons:
-                btn.config(state="disabled")
-            return True
-        else:
-            for btn in buttons:
-                btn.config(state="normal")
-            return False
 
 
 # ============================================================
@@ -1248,11 +995,9 @@ class ScreenRecorderApp:
         self.root.configure(bg="#2b2b2b")
         self.root.attributes("-topmost", True)
 
-        # Демо-блок: полная версия — без ограничений; демо (есть demo.flag)
-        # — 3 дня, потом блок кнопок и ссылка «Полная версия на сайте».
-        self.demo = DemoBlock(code="AE", demo_days=3, t=t)
-        if self.demo.expired:
+        if DEMO_EDITION:
             self.root.title(t('demo_title'))
+            _demo_ping(PRODUCT_CODE, status='demo', days=0)
 
         self.ffmpeg = ensure_ffmpeg(self.root)
         self.process = None
@@ -1293,10 +1038,6 @@ class ScreenRecorderApp:
         self._build_ui()
         self._check_deps()
         self._update_ui()
-        if self.demo.expired:
-            # Демо закончилось — открываем страницу оплаты при каждом запуске
-            self.root.after(1500, self.demo.open_buy_link)
-
         self.root.after(200, self._hide_from_capture)
         self._hover_check_id = None
         self._schedule_hover_check()
@@ -1305,6 +1046,10 @@ class ScreenRecorderApp:
         self._log("MAMONOV Screen Recorder")
         self._log(f"ffmpeg: {self.ffmpeg or 'NOT FOUND'}")
         self._log(t('log_mic', self.mic_display) if self.mic_display else t('log_mic_not_found'))
+
+    def _open_buy_link(self, event=None):
+        import webbrowser
+        webbrowser.open(t('demo_buy_link'))
 
     # --- UI ---
     def _build_ui(self):
@@ -1328,9 +1073,15 @@ class ScreenRecorderApp:
                                   activebackground="#0099ee")
         self.btn_save.pack(side="left", padx=6)
 
-        # Демо-строка (золотая)
-        # Демо-строка (через DemoBlock)
-        self.demo.build_bar(self.frm_top, t)
+        if DEMO_EDITION:
+            bar = tk.Frame(self.frm_top, bg="#2b2b2b")
+            bar.pack(fill="x", padx=10, pady=(0, 4))
+            tk.Label(bar, text=t('demo_watermark'), fg="#DAA520", bg="#2b2b2b",
+                     font=("Segoe UI", 9, "bold")).pack(side="left")
+            buy = tk.Label(bar, text=t('demo_buy'), fg="#0099ee", bg="#2b2b2b",
+                           cursor="hand2", font=("Segoe UI", 9, "bold"))
+            buy.pack(side="left", padx=(8, 0))
+            buy.bind("<Button-1>", self._open_buy_link)
 
         self.frm_detail = tk.Frame(self.root, bg="#2b2b2b")
         self.frm_detail.pack(fill="x")
@@ -1471,9 +1222,7 @@ class ScreenRecorderApp:
     # --- Ссылка «Получить за отзыв» ---
 
     def _check_deps(self):
-        if self.demo.expired:
-            self.lbl_status.config(text=t('demo_expired'), fg="#cc3333")
-        elif not self.ffmpeg:
+        if not self.ffmpeg:
             self.lbl_status.config(text=t('status_no_ffmpeg'), fg="#cc3333")
         elif self.mic_display:
             d = self.mic_display if len(self.mic_display) < 35 else self.mic_display[:32] + "..."
@@ -1509,10 +1258,6 @@ class ScreenRecorderApp:
     def _update_ui(self):
         audio_ok = (self.mic_name is not None) or (
             self.audio_mode in ("both", "system") and SysAudio.available())
-        if self.demo.expired:
-            self.btn_rec.config(state="disabled")
-            self.btn_save.config(state="disabled")
-            return
         if self.state == "idle":
             self.btn_rec.config(state="normal", text=t('btn_rec'), bg="#cc3333")
             self.btn_save.config(state="normal")
@@ -1732,8 +1477,6 @@ class ScreenRecorderApp:
     # ============================================================
 
     def _on_rec_button(self):
-        if self.demo.expired:
-            return
         if self.state == "idle":
             self._start_recording()
         elif self.state == "recording":
@@ -1809,8 +1552,6 @@ class ScreenRecorderApp:
     # ============================================================
 
     def _on_save_button(self):
-        if self.demo.expired:
-            return
         if self.state == "recording":
             self._stop_ffmpeg()
             if self.current_segment and os.path.isfile(self.current_segment):
@@ -1870,14 +1611,15 @@ class ScreenRecorderApp:
         # Звук пишется отдельно (микрофон + системный) через PyAudioWPatch
         # и вмешивается в видео на финале. Здесь — только видео.
         bat_line = None
-        cmd_list = [
-            self.ffmpeg, "-y",
-            "-f", "gdigrab", "-framerate", "30", "-i", "desktop",
-            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "23",
-            "-an",
-            "-pix_fmt", "yuv420p",
-            seg_path
-        ]
+        try:
+            cmd_list = capture_command(self.ffmpeg, seg_path, tmp)
+        except Exception as e:
+            self._log(f"Watermark/recording setup error: {e}")
+            self.lbl_status.config(text=t('status_start_error', e), fg="#cc3333")
+            if getattr(self, "_audio", None):
+                self._audio.stop()
+            return
+
 
         self._log(f"cmd: {' '.join(cmd_list) if cmd_list else 'bat: ' + bat_line}")
 
@@ -1907,6 +1649,7 @@ class ScreenRecorderApp:
             ffmpeg_log_f = open(ffmpeg_log_path, "wb")
             self.process = subprocess.Popen(
                 run_cmd,
+                cwd=tmp,
                 stdin=subprocess.PIPE,
                 stdout=subprocess.DEVNULL,
                 stderr=ffmpeg_log_f,
@@ -2020,7 +1763,7 @@ def main():
         try:
             _sh = _shift_down()
             _launch_log('старт: версия=%s demo=%s shift=%s'
-                        % (PRODUCT_CODE, _is_demo_edition(), _sh))
+                        % (PRODUCT_CODE, DEMO_EDITION, _sh))
             _metrika_launch_page(PRODUCT_CODE, force=_sh)
         except Exception:
             pass
@@ -2052,4 +1795,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) == 4 and sys.argv[1] == "--self-test-recording":
+        from recorder_mode import verify_recording_output
+        verify_recording_output(sys.argv[2], sys.argv[3])
+    else:
+        main()
