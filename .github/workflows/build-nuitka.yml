@@ -1,6 +1,11 @@
 name: Build Windows demo and full installers (Nuitka)
 on:
   workflow_dispatch:
+    inputs:
+      site_only:
+        description: Publish reviewed English download instructions only
+        type: boolean
+        default: false
   workflow_call:
   push:
     branches: [master, main]
@@ -8,6 +13,7 @@ permissions:
   contents: write
 jobs:
   build:
+    if: ${{ !inputs.site_only }}
     runs-on: windows-latest
     strategy:
       fail-fast: true
@@ -63,3 +69,21 @@ jobs:
           FTP_USER: ${{ secrets.FTP_USER }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: python tools/upload_site.py
+
+  site-localization:
+    if: ${{ inputs.site_only }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish checked English download instructions
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: python tools/publish_site_patch.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: site-backup-english-localization
+          path: site-backup
+          if-no-files-found: ignore

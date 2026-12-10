@@ -1,0 +1,17 @@
+[
+  {
+    "local": "english-help.html",
+    "remote": "en/kak-zapustit.html",
+    "expected": null
+  },
+  {
+    "local": "site.js",
+    "remote": "assets/site.js",
+    "expected": "b39b53bd6aff11554ac11faffc048cf941f45edd7383fc952565e97a05d01dcb"
+  },
+  {
+    "local": "english-product.html",
+    "remote": "en/screen-recorder.html",
+    "expected": "9e9d220bb2da66f70ef456222ebbe5c8f5246e55edb5269f02568cc2d35c7b95"
+  }
+]
