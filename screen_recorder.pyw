@@ -1626,7 +1626,7 @@ class ScreenRecorderApp:
         # и вмешивается в видео на финале. Здесь — только видео.
         bat_line = None
         try:
-            cmd_list = capture_command(self.ffmpeg, seg_path, tmp)
+            cmd_list = capture_command(self.ffmpeg, seg_path, tmp, language=LANG)
         except Exception as e:
             self._log(f"Watermark/recording setup error: {e}")
             self.lbl_status.config(text=t('status_start_error', e), fg="#cc3333")

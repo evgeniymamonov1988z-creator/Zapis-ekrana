@@ -103,6 +103,11 @@ $p = Start-Process "$check\Ekrannik.exe" -ArgumentList @('--self-test-recording'
 if ($p.ExitCode -ne 0 -or -not (Test-Path "$recordCheck\verification.json")) { throw 'Installed EXE recording test failed' }
 $report = Get-Content "$recordCheck\verification.json" -Raw | ConvertFrom-Json
 if (-not $report.passed -or [bool]$report.demo_edition -ne $isDemo) { throw 'Installed edition/watermark mismatch' }
+if (@($report.tests).Count -ne 4) { throw 'Both watermark languages/backgrounds must be tested' }
+foreach ($language in @('ru','en')) {
+    if (@($report.tests | Where-Object { $_.language -eq $language }).Count -ne 2) { throw ('Missing recording language check: ' + $language) }
+}
+
 Copy-Item "$recordCheck\verification.json" "$out\verification-$Edition.json"
 $uiCheck = Join-Path $env:RUNNER_TEMP ('ui-check-' + $Edition)
 $p = Start-Process "$check\Ekrannik.exe" -ArgumentList @('--self-test-ui',"`"$uiCheck`"") -Wait -PassThru
