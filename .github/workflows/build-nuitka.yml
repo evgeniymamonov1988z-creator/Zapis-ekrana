@@ -42,6 +42,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: installers
@@ -56,7 +57,6 @@ jobs:
             installers/Ekrannik-Setup.exe
             installers/Ekrannik-Unlock.exe
           make_latest: true
-      - uses: actions/checkout@v4
       - name: Publish verified installers to site
         env:
           FTP_HOST: ${{ secrets.FTP_HOST }}
