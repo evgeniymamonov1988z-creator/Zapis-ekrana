@@ -13,5 +13,10 @@
     "local": "english-product.html",
     "remote": "en/screen-recorder.html",
     "expected": "9e9d220bb2da66f70ef456222ebbe5c8f5246e55edb5269f02568cc2d35c7b95"
+  },
+  {
+    "local": "english-success.html",
+    "remote": "en/success.html",
+    "expected": "430f486b218bbcd227143e2349439a9175ef14b2a9653775b2fff9b246d995a9"
   }
 ]
