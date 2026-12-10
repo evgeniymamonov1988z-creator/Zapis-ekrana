@@ -104,5 +104,13 @@ if ($p.ExitCode -ne 0 -or -not (Test-Path "$recordCheck\verification.json")) { t
 $report = Get-Content "$recordCheck\verification.json" -Raw | ConvertFrom-Json
 if (-not $report.passed -or [bool]$report.demo_edition -ne $isDemo) { throw 'Installed edition/watermark mismatch' }
 Copy-Item "$recordCheck\verification.json" "$out\verification-$Edition.json"
+$uiCheck = Join-Path $env:RUNNER_TEMP ('ui-check-' + $Edition)
+$p = Start-Process "$check\Ekrannik.exe" -ArgumentList @('--self-test-ui',"`"$uiCheck`"") -Wait -PassThru
+if ($p.ExitCode -ne 0 -or -not (Test-Path "$uiCheck\ui-verification.json")) { throw 'Installed EXE purchase panel test failed' }
+$ui = Get-Content "$uiCheck\ui-verification.json" -Raw | ConvertFrom-Json
+$expectedOpens = if ($isDemo) { 2 } else { 0 }
+if (-not $ui.passed -or [bool]$ui.demo_edition -ne $isDemo -or $ui.emulated_payment_opens -ne $expectedOpens) { throw 'Panel/startup purchase behavior mismatch' }
+Copy-Item "$uiCheck\ui-verification.json" "$out\verification-ui-$Edition.json"
+
 if (-not $isDemo) { Copy-Item $installer "$out\Ekrannik-Unlock.exe" -Force }
 Write-Host "Verified $Edition installer: no trial markers; compiled EXE encoded every frame correctly."

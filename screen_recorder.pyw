@@ -86,8 +86,8 @@ T = {
         'error_copy_btn': '\U0001f4cb Копировать',
         # Демо
         'demo_title': 'Запись экрана — ДЕМО',
-        'demo_watermark': 'ДЕМО: водяной знак в видео',
-        'demo_buy': 'Полная версия за 499 руб.',
+        'demo_watermark': 'ДЕМО',
+        'demo_buy': 'Полная версия — 499 ₽',
         'demo_buy_link': 'https://evgeniymamonov.com/buy.php?product=AE&lang=ru&utm_source=app&utm_medium=demo_watermark&utm_campaign=buy',
         'copy_label': '№ копии: {}',
         # Первый запуск — скачивание ffmpeg
@@ -132,8 +132,8 @@ T = {
         'error_copy_btn': '\U0001f4cb Copy',
         # Demo
         'demo_title': 'Screen Recorder — DEMO',
-        'demo_watermark': 'DEMO: watermark in video',
-        'demo_buy': 'Full version for $9.99',
+        'demo_watermark': 'DEMO',
+        'demo_buy': 'Full version — $9.99',
         'demo_buy_link': 'https://evgeniymamonov.com/buy.php?product=AE&lang=en&utm_source=app&utm_medium=demo_watermark&utm_campaign=buy',
         'copy_label': 'Copy #: {}',
         # First run — ffmpeg download
@@ -980,6 +980,27 @@ class SysAudio:
         self._pa = None
 
 
+def _build_demo_purchase_bar(parent, opener):
+    if not DEMO_EDITION:
+        return None
+    bar = tk.Frame(parent, bg="#2b2b2b")
+    bar.pack(fill="x", padx=10, pady=(0, 4))
+    label = tk.Label(bar, text=t('demo_watermark'), fg="#DAA520", bg="#2b2b2b",
+                     font=("Segoe UI", 9, "bold"))
+    label.pack(side="left")
+    buy = tk.Label(bar, text=t('demo_buy'), fg="#0099ee", bg="#2b2b2b",
+                   cursor="hand2", font=("Segoe UI", 9, "bold"))
+    buy.pack(side="left", padx=(8, 0))
+    buy.bind("<Button-1>", opener)
+    return bar, label, buy
+
+
+def _schedule_demo_purchase(root, opener):
+    # Per launch, not once per copy; no date, license, or marker checks.
+    if DEMO_EDITION:
+        root.after(1500, opener)
+
+
 # ============================================================
 # ГЛАВНОЕ ОКНО
 # ============================================================
@@ -1038,6 +1059,7 @@ class ScreenRecorderApp:
         self._build_ui()
         self._check_deps()
         self._update_ui()
+        _schedule_demo_purchase(self.root, self._open_buy_link)
         self.root.after(200, self._hide_from_capture)
         self._hover_check_id = None
         self._schedule_hover_check()
@@ -1073,15 +1095,7 @@ class ScreenRecorderApp:
                                   activebackground="#0099ee")
         self.btn_save.pack(side="left", padx=6)
 
-        if DEMO_EDITION:
-            bar = tk.Frame(self.frm_top, bg="#2b2b2b")
-            bar.pack(fill="x", padx=10, pady=(0, 4))
-            tk.Label(bar, text=t('demo_watermark'), fg="#DAA520", bg="#2b2b2b",
-                     font=("Segoe UI", 9, "bold")).pack(side="left")
-            buy = tk.Label(bar, text=t('demo_buy'), fg="#0099ee", bg="#2b2b2b",
-                           cursor="hand2", font=("Segoe UI", 9, "bold"))
-            buy.pack(side="left", padx=(8, 0))
-            buy.bind("<Button-1>", self._open_buy_link)
+        _build_demo_purchase_bar(self.frm_top, self._open_buy_link)
 
         self.frm_detail = tk.Frame(self.root, bg="#2b2b2b")
         self.frm_detail.pack(fill="x")
@@ -1754,6 +1768,59 @@ class ScreenRecorderApp:
 # ============================================================
 # ЗАПУСК
 # ============================================================
+def verify_demo_panel(output_dir):
+    import json
+    global LANG
+    original_lang = LANG
+    root = tk.Tk()
+    root.withdraw()
+    tests = []
+    try:
+        for language in ('ru', 'en'):
+            LANG = language
+            root.geometry(f"{ScreenRecorderApp.WIN_W}x{ScreenRecorderApp.COMPACT_H}")
+            parent = tk.Frame(root, bg="#2b2b2b")
+            parent.pack(fill="x")
+            panel = _build_demo_purchase_bar(parent, lambda event=None: None)
+            root.update_idletasks()
+            if DEMO_EDITION:
+                bar, label, buy = panel
+                required = label.winfo_reqwidth() + buy.winfo_reqwidth() + 8
+                available = ScreenRecorderApp.WIN_W - 20
+                if required > available:
+                    raise RuntimeError(f'Purchase text clipped: {language} {required}>{available}')
+                tests.append({'lang': language, 'required_width': required,
+                              'available_width': available, 'purchase_text': buy.cget('text')})
+            elif panel is not None:
+                raise RuntimeError('Full edition unexpectedly has a demo purchase bar')
+            parent.destroy()
+        class Scheduler:
+            def __init__(self):
+                self.calls = []
+            def after(self, delay, callback):
+                self.calls.append((delay, callback))
+        scheduler = Scheduler()
+        opened = []
+        for _ in range(2):
+            _schedule_demo_purchase(scheduler, lambda: opened.append('payment'))
+        expected = 2 if DEMO_EDITION else 0
+        if len(scheduler.calls) != expected:
+            raise RuntimeError('Payment launch scheduling does not match edition')
+        for delay, callback in scheduler.calls:
+            if delay != 1500:
+                raise RuntimeError('Unexpected payment launch delay')
+            callback()
+        if len(opened) != expected:
+            raise RuntimeError('Repeated demo launch payment test failed')
+        os.makedirs(output_dir, exist_ok=True)
+        with open(os.path.join(output_dir, 'ui-verification.json'), 'w', encoding='utf-8') as f:
+            json.dump({'passed': True, 'demo_edition': DEMO_EDITION,
+                       'layout': tests, 'emulated_payment_opens': len(opened)}, f, ensure_ascii=False)
+    finally:
+        LANG = original_lang
+        root.destroy()
+
+
 def main():
     try:
         root = tk.Tk()
@@ -1798,5 +1865,7 @@ if __name__ == "__main__":
     if len(sys.argv) == 4 and sys.argv[1] == "--self-test-recording":
         from recorder_mode import verify_recording_output
         verify_recording_output(sys.argv[2], sys.argv[3])
+    elif len(sys.argv) == 3 and sys.argv[1] == "--self-test-ui":
+        verify_demo_panel(sys.argv[2])
     else:
         main()
