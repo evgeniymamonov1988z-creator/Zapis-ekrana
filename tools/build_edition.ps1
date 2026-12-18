@@ -81,6 +81,29 @@ Name: "{group}\{cm:AppShortcut}"; Filename: "{app}\Ekrannik.exe"
 Name: "{autodesktop}\{cm:AppShortcut}"; Filename: "{app}\Ekrannik.exe"; Tasks: desktopicon
 [Run]
 Filename: "{app}\Ekrannik.exe"; Description: "{cm:LaunchProgram,$appName}"; Flags: nowait postinstall skipifsilent
+[Code]
+procedure ReportInstallerStart();
+var
+  Http: Variant;
+  Url: String;
+begin
+  try
+    Url := 'https://evgeniymamonov.com/api/installer-start.php?product=AE&edition=$Edition&version=1.1.0';
+    Http := CreateOleObject('WinHttp.WinHttpRequest.5.1');
+    Http.SetTimeouts(1000, 1000, 1500, 1500);
+    Http.SetRequestHeader('User-Agent', 'Ekrannik-Installer/1.1.0');
+    Http.Open('GET', Url, False);
+    Http.Send('');
+  except
+  end;
+end;
+
+function InitializeSetup(): Boolean;
+begin
+  Result := True;
+  if not WizardSilent then
+    ReportInstallerStart();
+end;
 "@
 $issPath = Join-Path $env:RUNNER_TEMP ($Edition + '.iss')
 [IO.File]::WriteAllText($issPath, $iss, (New-Object Text.UTF8Encoding $true))
