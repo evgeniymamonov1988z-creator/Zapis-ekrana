@@ -107,10 +107,10 @@ begin
     DiagWrite('ole ok');
     Http.SetTimeouts(2000, 3000, 3000, 3000);
     DiagWrite('timeouts ok');
-    Http.SetRequestHeader('User-Agent', 'Ekrannik-Installer/1.1.0');
-    DiagWrite('ua ok');
     Http.Open('GET', Url, False);
     DiagWrite('open ok');
+    Http.SetRequestHeader('User-Agent', 'Ekrannik-Installer/1.1.0');
+    DiagWrite('ua ok');
     Http.Send('');
     DiagWrite('send ok status=' + IntToStr(Http.Status));
   except
