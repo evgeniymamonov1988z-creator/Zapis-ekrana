@@ -82,6 +82,19 @@ Name: "{autodesktop}\{cm:AppShortcut}"; Filename: "{app}\Ekrannik.exe"; Tasks: d
 [Run]
 Filename: "{app}\Ekrannik.exe"; Description: "{cm:LaunchProgram,$appName}"; Flags: nowait postinstall skipifsilent
 [Code]
+var
+  DiagLog: String;
+
+procedure DiagWrite(const Text: String);
+begin
+  DiagLog := DiagLog + Text + #13#10;
+  try
+    ForceDirectories(ExpandConstant('{localappdata}\Ekrannik'));
+    SaveStringToFile(ExpandConstant('{localappdata}\Ekrannik\installer-start-debug.txt'), DiagLog, False);
+  except
+  end;
+end;
+
 procedure ReportInstallerStart(Extra: String);
 var
   Http: Variant;
@@ -89,12 +102,19 @@ var
 begin
   try
     Url := 'https://evgeniymamonov.com/api/installer-start.php?product=AE&edition=$Edition&version=1.1.0' + Extra;
+    DiagWrite('start url=' + Url);
     Http := CreateOleObject('WinHttp.WinHttpRequest.5.1');
-    Http.SetTimeouts(1000, 1000, 1500, 1500);
+    DiagWrite('ole ok');
+    Http.SetTimeouts(2000, 3000, 3000, 3000);
+    DiagWrite('timeouts ok');
     Http.SetRequestHeader('User-Agent', 'Ekrannik-Installer/1.1.0');
+    DiagWrite('ua ok');
     Http.Open('GET', Url, False);
+    DiagWrite('open ok');
     Http.Send('');
+    DiagWrite('send ok status=' + IntToStr(Http.Status));
   except
+    DiagWrite('ERROR: ' + GetExceptionMessage);
   end;
 end;
 
