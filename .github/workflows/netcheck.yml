@@ -1,0 +1,11 @@
+name: Net check
+on:
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Curl installer-start endpoint
+        run: |
+          curl -sS -o /tmp/resp.txt -w "HTTP %{http_code}\n" "https://evgeniymamonov.com/api/installer-start.php?product=AE&edition=demo&version=1.1.0&test=1"
+          cat /tmp/resp.txt
