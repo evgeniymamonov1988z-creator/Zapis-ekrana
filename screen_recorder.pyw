@@ -49,6 +49,9 @@ def _detect_lang():
 
 LANG = _detect_lang()
 
+# Вариант теста показа предложения в демо: 'immediate' | 'after_action'.
+DEMO_OFFER_VARIANT = 'immediate'
+
 # --- Словарь строк ---
 T = {
     'ru': {
@@ -88,7 +91,7 @@ T = {
         'demo_title': 'Запись экрана — ДЕМО',
         'demo_watermark': 'ДЕМО',
         'demo_buy': 'Полная версия — 499 ₽',
-        'demo_buy_link': 'https://evgeniymamonov.com/buy.php?product=AE&lang=ru&utm_source=app&utm_medium=demo_watermark&utm_campaign=buy',
+        'demo_buy_link': 'https://evgeniymamonov.com/buy.php?product=AE&lang=ru&utm_source=app&utm_medium=demo_watermark&utm_campaign=buy' + '&offer=' + DEMO_OFFER_VARIANT,
         'copy_label': '№ копии: {}',
         # Первый запуск — скачивание ffmpeg
         'dl_title': 'Подготовка к работе',
@@ -134,7 +137,7 @@ T = {
         'demo_title': 'Screen Recorder — DEMO',
         'demo_watermark': 'DEMO',
         'demo_buy': 'Full version — $9.99',
-        'demo_buy_link': 'https://evgeniymamonov.com/buy.php?product=AE&lang=en&utm_source=app&utm_medium=demo_watermark&utm_campaign=buy',
+        'demo_buy_link': 'https://evgeniymamonov.com/buy.php?product=AE&lang=en&utm_source=app&utm_medium=demo_watermark&utm_campaign=buy' + '&offer=' + DEMO_OFFER_VARIANT,
         'copy_label': 'Copy #: {}',
         # First run — ffmpeg download
         'dl_title': 'Getting ready',
