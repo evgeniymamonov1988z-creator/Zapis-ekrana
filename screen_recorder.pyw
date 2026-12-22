@@ -1000,7 +1000,9 @@ def _build_demo_purchase_bar(parent, opener):
 
 def _schedule_demo_purchase(root, opener):
     # Per launch, not once per copy; no date, license, or marker checks.
-    if DEMO_EDITION:
+    # Вариант after_action: предложение показываем не при запуске, а после
+    # первого сохранения записи (см. _on_save_button).
+    if DEMO_EDITION and DEMO_OFFER_VARIANT == 'immediate':
         root.after(1500, opener)
 
 
@@ -1595,6 +1597,10 @@ class ScreenRecorderApp:
             s = self.accumulated % 60
             self.lbl_timer.config(text=f"{h:02d}:{m:02d}:{s:02d}", fg="#00cc66")
             self._log(f"saved: {os.path.basename(self.filepath)}")
+            if (DEMO_EDITION and DEMO_OFFER_VARIANT == 'after_action'
+                    and not getattr(self, '_offer_shown', False)):
+                self._offer_shown = True
+                self.root.after(1500, self._open_buy_link)
         else:
             self.lbl_status.config(text=t('status_no_file'), fg="#cc3333")
 
@@ -1806,7 +1812,7 @@ def verify_demo_panel(output_dir):
         opened = []
         for _ in range(2):
             _schedule_demo_purchase(scheduler, lambda: opened.append('payment'))
-        expected = 2 if DEMO_EDITION else 0
+        expected = 2 if (DEMO_EDITION and DEMO_OFFER_VARIANT == 'immediate') else 0
         if len(scheduler.calls) != expected:
             raise RuntimeError('Payment launch scheduling does not match edition')
         for delay, callback in scheduler.calls:
@@ -1818,6 +1824,7 @@ def verify_demo_panel(output_dir):
         os.makedirs(output_dir, exist_ok=True)
         with open(os.path.join(output_dir, 'ui-verification.json'), 'w', encoding='utf-8') as f:
             json.dump({'passed': True, 'demo_edition': DEMO_EDITION,
+                       'offer_variant': DEMO_OFFER_VARIANT,
                        'layout': tests, 'emulated_payment_opens': len(opened)}, f, ensure_ascii=False)
     finally:
         LANG = original_lang
