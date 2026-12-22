@@ -138,8 +138,10 @@ $uiCheck = Join-Path $env:RUNNER_TEMP ('ui-check-' + $Edition)
 $p = Start-Process "$check\Ekrannik.exe" -ArgumentList @('--self-test-ui',"`"$uiCheck`"") -Wait -PassThru
 if ($p.ExitCode -ne 0 -or -not (Test-Path "$uiCheck\ui-verification.json")) { throw 'Installed EXE purchase panel test failed' }
 $ui = Get-Content "$uiCheck\ui-verification.json" -Raw | ConvertFrom-Json
-$expectedOpens = if ($isDemo) { 2 } else { 0 }
-if (-not $ui.passed -or [bool]$ui.demo_edition -ne $isDemo -or $ui.emulated_payment_opens -ne $expectedOpens) { throw 'Panel/startup purchase behavior mismatch' }
+$variantSrc = [IO.File]::ReadAllText((Join-Path $PWD 'screen_recorder.pyw'))
+$offerVariant = if ($variantSrc -match "DEMO_OFFER_VARIANT\s*=\s*'after_action'") { 'after_action' } else { 'immediate' }
+$expectedOpens = if ($isDemo -and $offerVariant -eq 'immediate') { 2 } else { 0 }
+if (-not $ui.passed -or [bool]$ui.demo_edition -ne $isDemo -or $ui.emulated_payment_opens -ne $expectedOpens -or $ui.offer_variant -ne $offerVariant) { throw 'Panel/startup purchase behavior mismatch' }
 Copy-Item "$uiCheck\ui-verification.json" "$out\verification-ui-$Edition.json"
 
 if (-not $isDemo) { Copy-Item $installer "$out\Ekrannik-Unlock.exe" -Force }
