@@ -23,18 +23,7 @@ if (-not (Test-Path "$payload\Ekrannik.exe")) { throw 'Compiled EXE missing' }
 New-Item -ItemType Directory "$payload\bin" -Force | Out-Null
 Copy-Item 'bin\ffmpeg.exe' "$payload\bin\ffmpeg.exe" -Force
 Copy-Item mamonov_icon.ico "$payload\mamonov_icon.ico" -Force
-function Sign-File($file) {
-  if ($env:SIGN_PFX_BASE64 -and $env:SIGN_PFX_PASSWORD) {
-    $pfx = Join-Path $env:RUNNER_TEMP ('sign-' + $Edition + '.pfx')
-    [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGN_PFX_BASE64))
-    $cert = New-Object Security.Cryptography.X509Certificates.X509Certificate2($pfx, $env:SIGN_PFX_PASSWORD, 'Exportable,PersistKeySet')
-    $sig = Set-AuthenticodeSignature -FilePath $file -Certificate $cert -TimestampServer 'http://timestamp.digicert.com'
-    if (-not $sig.SignerCertificate -or $sig.SignerCertificate.Thumbprint -ne $cert.Thumbprint) { throw 'Signing failed' }
-    Write-Host ('Signature status: ' + $sig.Status)
-    Remove-Item $pfx -Force
-  }
-}
-Sign-File "$payload\Ekrannik.exe"
+# Подпись установщиков выполняется в CI после сборки (job sign -> tools/sign_installers.ps1).
 $out = Join-Path $PWD 'dist'
 $appId = if ($isDemo) { 'EkrannikDemo' } else { 'Ekrannik' }
 $appName = if ($isDemo) { 'Ekrannik DEMO' } else { 'Ekrannik' }
@@ -114,7 +103,7 @@ if (-not $iscc) { choco install innosetup -y --no-progress; if ($LASTEXITCODE -n
 & $iscc $issPath
 if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
 $installer = "$out\$baseName.exe"
-Sign-File $installer
+# Подпись установщика выполняется в CI после сборки (job sign -> tools/sign_installers.ps1).
 $check = Join-Path $env:RUNNER_TEMP ('installed-' + $Edition)
 New-Item -ItemType Directory $check -Force | Out-Null
 # Seed obsolete state to ensure installer removes it and cannot depend on it.
